@@ -17,6 +17,7 @@ from sqlmodel import Session, select
 from app.db.modelli import Blocco, Documento, Esercizio
 from app.magazzino.indice import indice
 from app.risolutore.concetti import CONCETTI
+from app.risolutore.scrittura import accorcia
 
 # Un teorema o una definizione sono fonti migliori di un esercizio svolto
 PRIORITA_TIPO = {"teorema": 0, "definizione": 0, "metodo": 0, "esempio": 1, "esercizio svolto": 2, "altro": 3}
@@ -72,7 +73,7 @@ class Biblioteca:
                 ),
             )
             documento = self._documenti[migliore.documento_id]
-            estratto = migliore.testo if len(migliore.testo) <= 280 else migliore.testo[:280].rstrip() + "…"
+            estratto = accorcia(migliore.testo, 280)  # senza tagliare a metà una formula
             citazione = {
                 "blocco_id": migliore.id,
                 "documento_id": documento.id,

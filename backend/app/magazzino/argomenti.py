@@ -47,7 +47,7 @@ PAROLE: dict[str, list[str]] = {
     "Limiti": ["limit", "lim ", "tende a", "continu", "forma indeterminata", "forme indeterminate", "infinitesim", "asintot", "notevol"],
     "Derivate": ["deriv", "tangent", "rolle", "lagrange", "monoton", "crescent", "decrescent", "massim", "minim", "convess", "concav", "fless", "taylor", "stazionar"],
     "Integrali": ["integral", "primitiv", "riemann", "per parti", "sostituzion", "area"],
-    "Serie": ["serie", "somme parziali", "somma parziale", "criterio del rapporto", "criterio della radice", "armonic", "geometric", "leibniz"],
+    "Serie": ["serie", "convergenz", "somme parziali", "somma parziale", "criterio del rapporto", "criterio della radice", "armonic", "geometric", "leibniz"],
     "Equazioni differenziali": ["equazion differenzial", "equazioni differenzial", "cauchy", "omogene", "caratteristic", "variabili separabili"],
     "Funzioni di più variabili": ["gradient", "derivate parziali", "derivata parziale", "hessian", "punti critici", "punto critico", "curve di livello", "piu variabili", "due variabili", "moltiplicator"],
     "Integrali multipli": ["integrale doppio", "integrali doppi", "integrale triplo", "integrali tripli", "fubini", "riduzione", "dominio normale", "domini normali", "coordinate polari", "jacobian"],
@@ -57,14 +57,15 @@ PAROLE: dict[str, list[str]] = {
 
 # Notazione matematica tipica di ogni argomento (espressioni regolari sul testo originale)
 NOTAZIONE: dict[str, list[str]] = {
-    "Derivate": [r"[a-z]\s*'+\s*\(", r"[a-z]\s*\"\s*\(", r"d\s*/\s*dx", r"\bderw", r"\bderiv"],
-    "Integrali": [r"∫", r"\bdx\b"],
-    "Serie": [r"Σ|∑", r"\ba_?n\b"],
-    "Limiti": [r"\blim\b", r"→\s*[0-9∞+-]"],
-    "Equazioni differenziali": [r"\by\s*'+(?!\s*\()", r"\by\s*''"],
-    "Funzioni di più variabili": [r"∂", r"∇", r"f\s*\(\s*x\s*,\s*y\s*\)"],
-    "Integrali multipli": [r"∬|∭", r"dx\s*dy|dy\s*dx"],
-    "Integrali curvilinei": [r"∮"],
+    # (anche in LaTeX: le formule lette da PDF, foto e Word finiscono nel testo come $\frac{...}{...}$)
+    "Derivate": [r"[a-z]\s*'+\s*\(", r"[a-z]\s*\"\s*\(", r"d\s*/\s*dx", r"\bderw", r"\bderiv", r"\\frac\s*\{\s*d\s*\}\s*\{\s*d\s*x", r"[a-xz]\s*\^\s*\{?\s*\\prime"],
+    "Integrali": [r"∫", r"\bdx\b", r"\\int(?![a-z])"],
+    "Serie": [r"Σ|∑", r"\ba_?n\b", r"\\sum(?![a-z])"],
+    "Limiti": [r"\blim\b", r"→\s*[0-9∞+-]", r"\\to\s*[0-9+-]|\\to\s*\\infty"],
+    "Equazioni differenziali": [r"\by\s*'+(?!\s*\()", r"\by\s*''", r"\by\s*\^\s*\{?\s*\\prime"],
+    "Funzioni di più variabili": [r"∂", r"∇", r"f\s*\(\s*x\s*,\s*y\s*\)", r"\\partial|\\nabla"],
+    "Integrali multipli": [r"∬|∭", r"dx\s*dy|dy\s*dx", r"\\iint|\\iiint"],
+    "Integrali curvilinei": [r"∮", r"\\oint"],
     "Integrali di superficie": [r"\bdS\b|dσ"],
 }  # fmt: skip
 

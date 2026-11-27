@@ -1,99 +1,70 @@
-"""
+r"""
 Interpretazione dell'esercizio: dal testo scritto dallo studente a un Problema.
 
 Il testo può essere:
 - una frase in italiano:  "calcola il limite per x che tende a 0 di sin(x)/x"
-- LaTeX:                  "\\lim_{x \\to 0} \\frac{\\sin x}{x}"
-- solo la formula:        "x^2 * sin(x)"   (in questo caso il tipo si sceglie dal menu)
+- LaTeX:                  "\lim_{x \to 0} \frac{\sin x}{x}"
+- solo la formula:        "x^2 * sin(x)", "x² sen x", "√(1−x²)"  (il tipo si sceglie dal menu)
 
 Qui non c'è nessuna intelligenza artificiale: usiamo "espressioni regolari" (regex),
 cioè schemi che riconoscono pezzi di testo. Per questo capiamo solo le frasi più comuni.
+Le formule invece si possono scrivere quasi in ogni modo: vedi scrittura.py.
 """
 
 import re
-import unicodedata
 
 import sympy
-from sympy.parsing.sympy_parser import (
-    convert_xor,
-    implicit_multiplication_application,
-    parse_expr,
-    standard_transformations,
-)
+from sympy.parsing.sympy_parser import convert_xor, parse_expr, rationalize, standard_transformations
 
 from app.risolutore.modelli import ErroreRisolutore, Problema
+from app.risolutore.scrittura import GRECHE, in_calcolatrice, latex_in_testo, normalizza_simboli, senza_accenti
 
 # ---------- 1. Dalla formula scritta a un'espressione SymPy ----------
 
-# Nomi che lo studente può usare e a cosa corrispondono in SymPy.
-# Accettiamo anche le abbreviazioni italiane (sen, tg, arctg...).
+# I nomi che possono comparire dopo la riscrittura (vedi scrittura.py) e a cosa corrispondono in SymPy
 NOMI_PERMESSI: dict[str, object] = {
-    "sin": sympy.sin, "sen": sympy.sin, "cos": sympy.cos,
-    "tan": sympy.tan, "tg": sympy.tan, "cot": sympy.cot, "cotg": sympy.cot,
-    "arcsin": sympy.asin, "arcsen": sympy.asin, "asin": sympy.asin,
-    "arccos": sympy.acos, "acos": sympy.acos,
-    "arctan": sympy.atan, "arctg": sympy.atan, "atan": sympy.atan,
+    "sin": sympy.sin, "cos": sympy.cos, "tan": sympy.tan, "cot": sympy.cot, "sec": sympy.sec, "csc": sympy.csc,
+    "asin": sympy.asin, "acos": sympy.acos, "atan": sympy.atan, "acot": sympy.acot,
     "sinh": sympy.sinh, "cosh": sympy.cosh, "tanh": sympy.tanh,
-    "ln": sympy.log, "log": sympy.log, "exp": sympy.exp,
-    "sqrt": sympy.sqrt, "radq": sympy.sqrt, "abs": sympy.Abs,
+    "asinh": sympy.asinh, "acosh": sympy.acosh, "atanh": sympy.atanh,
+    "log": sympy.log, "exp": sympy.exp, "sqrt": sympy.sqrt, "cbrt": sympy.cbrt,
+    "abs": sympy.Abs, "sign": sympy.sign, "factorial": sympy.factorial,
     "e": sympy.E, "pi": sympy.pi, "oo": sympy.oo,
+    # Le lettere greche sono variabili come x e y (θ nelle coordinate polari, α come angolo...)
+    **{nome: sympy.Symbol(nome) for nome in set(GRECHE.values())},
+    # Le maiuscole sono variabili: senza questa riga SymPy leggerebbe I come l'unità immaginaria,
+    # N, S, O e Q come sue funzioni (succede con un "1" letto come "I" da una scansione)
+    **{lettera: sympy.Symbol(lettera) for lettera in "ABCDFGHIJKLMNOPQRSTUVWXYZ"},
 }  # fmt: skip
 
-TRASFORMAZIONI = standard_transformations + (
-    convert_xor,  # permette di scrivere x^2 invece di x**2
-    implicit_multiplication_application,  # permette 2x, 3sin(x), sin x
-)
-
-# Simboli "speciali" che può capitare di copiare da un PDF o da una pagina web
-SOSTITUZIONI = {
-    "·": "*", "×": "*", "⋅": "*", "−": "-", "–": "-", "÷": "/", ":": "/",
-    "√": "sqrt", "∞": "oo", "π": "pi", "²": "^2", "³": "^3",
-    "[": "(", "]": ")", "{": "(", "}": ")",
-}  # fmt: skip
+# x^2 vale come x**2; i numeri con la virgola diventano frazioni esatte (1,5 -> 3/2),
+# così i risultati restano esatti come in un esercizio fatto a mano
+TRASFORMAZIONI = standard_transformations + (convert_xor, rationalize)
 
 
 def leggi_espressione(testo: str) -> sympy.Expr:
-    """Trasforma una formula scritta (es. "x^2 sin(x)") in un'espressione SymPy."""
+    r"""
+    Trasforma una formula scritta in qualsiasi modo (es. "x^2 sin(x)", "x² sen x",
+    "\frac{1}{\sqrt{x}}", "√(1−x²)") in un'espressione SymPy.
+    """
     originale = testo
-    testo = latex_in_testo(testo)
-    for simbolo, sostituto in SOSTITUZIONI.items():
-        testo = testo.replace(simbolo, sostituto)
-    testo = re.sub(r"\b(inf|infinito|infinity)\b", "oo", testo, flags=re.IGNORECASE)
-    testo = testo.strip().strip(".;,=").strip()
-
+    if len(testo) > 400:
+        raise ErroreRisolutore("La formula è troppo lunga (massimo 400 caratteri).")
+    testo = in_calcolatrice(testo)
     if not testo:
         raise ErroreRisolutore("Manca la formula: scrivi la funzione su cui lavorare.")
-    if len(testo) > 300:
-        raise ErroreRisolutore("La formula è troppo lunga (massimo 300 caratteri).")
 
     # Sicurezza: accettiamo solo caratteri "da formula" e solo nomi che conosciamo.
     # (SymPy per leggere la formula la esegue come codice: non deve poter contenere altro.)
-    if not re.fullmatch(r"[0-9A-Za-z+\-*/^().,\s|!]+", testo):
-        strani = sorted(set(re.findall(r"[^0-9A-Za-z+\-*/^().,\s|!]", testo)))
+    if not re.fullmatch(r"[0-9A-Za-z+\-*/^().,\s!]+", testo):
+        strani = sorted(set(re.findall(r"[^0-9A-Za-z+\-*/^().,\s!]", testo)))
         raise ErroreRisolutore(f"Nella formula ci sono simboli che non riconosco: {' '.join(strani)}")
-    # Prodotti scritti senza segno tra variabili di una lettera: "xy" diventa "x*y", "2xyz" diventa "2x*y*z".
-    # Non lo facciamo se dentro c'è il nome di una funzione (es. "xsin"): lì è meglio chiedere il segno *.
-    def separa(m: re.Match) -> str:
-        nome = m.group(0)
-        if nome.lower() in NOMI_PERMESSI or len(nome) > 3:
-            return nome
-        if any(funzione in nome.lower() for funzione in NOMI_PERMESSI if len(funzione) > 1):
-            return nome
-        return "*".join(nome)
-
-    testo = re.sub(r"(?<![A-Za-z_])[A-Za-z]{2,3}(?![A-Za-z_(])", separa, testo)
-
     for nome in re.findall(r"[A-Za-z_]\w*", testo):
-        if len(nome) > 1 and nome.lower() not in NOMI_PERMESSI:
+        if len(nome) > 1 and nome not in NOMI_PERMESSI:
             raise ErroreRisolutore(
                 f'Non riconosco "{nome}" nella formula. Se è un prodotto, metti il segno *: '
-                f'ad esempio x*sin(x) invece di xsin(x).'
+                f"ad esempio x*sin(x) invece di xsin(x)."
             )
-
-    # Valori assoluti scritti con le barre: |x| -> abs(x)
-    testo = re.sub(r"\|([^|]+)\|", r"abs(\1)", testo)
-    # I nomi delle funzioni valgono anche in maiuscolo (Sin, LN...)
-    testo = re.sub(r"[A-Za-z_]\w+", lambda m: m.group(0).lower(), testo)
 
     try:
         espressione = parse_expr(testo, local_dict=dict(NOMI_PERMESSI), transformations=TRASFORMAZIONI)
@@ -106,64 +77,11 @@ def leggi_espressione(testo: str) -> sympy.Expr:
     return espressione
 
 
-# ---------- 2. Da LaTeX a formula "da calcolatrice" ----------
-
-
-def _gruppo(testo: str, inizio: int) -> tuple[str, int]:
-    """Dato l'indice di una graffa aperta, restituisce il contenuto fino alla graffa che la chiude."""
-    livello = 0
-    for i in range(inizio, len(testo)):
-        if testo[i] == "{":
-            livello += 1
-        elif testo[i] == "}":
-            livello -= 1
-            if livello == 0:
-                return testo[inizio + 1 : i], i + 1
-    raise ErroreRisolutore("Nel LaTeX c'è una parentesi graffa che non si chiude.")
-
-
-def _sostituisci_comando(testo: str, comando: str, costruisci) -> str:
-    """Sostituisce \\comando{a}{b}... con ciò che restituisce la funzione "costruisci"."""
-    quanti = costruisci.__code__.co_argcount
-    while (posizione := testo.find(comando + "{")) != -1:
-        argomenti, fine = [], posizione + len(comando)
-        for _ in range(quanti):
-            if fine >= len(testo) or testo[fine] != "{":
-                raise ErroreRisolutore(f"Nel LaTeX il comando {comando} è incompleto.")
-            argomento, fine = _gruppo(testo, fine)
-            argomenti.append(argomento)
-        testo = testo[:posizione] + costruisci(*argomenti) + testo[fine:]
-    return testo
-
-
-def latex_in_testo(testo: str) -> str:
-    """Converte i comandi LaTeX più comuni nella scrittura "da calcolatrice"."""
-    if "\\" not in testo and "{" not in testo:
-        return testo
-    testo = testo.replace("$", " ")
-    # (?![A-Za-z]) = "il nome del comando finisce qui" (va bene anche se segue _ come in \lim_)
-    testo = re.sub(r"\\(left|right|quad|qquad|displaystyle|mathrm|operatorname|text)(?![A-Za-z])|\\[,;!]", " ", testo)
-    testo = re.sub(r"\\[dt]frac", r"\\frac", testo)
-    testo = re.sub(r"\\sqrt\[([^\]]+)\]", r"\\radice{\1}", testo)  # radice n-esima
-    testo = _sostituisci_comando(testo, "\\frac", lambda a, b: f"(({a})/({b}))")
-    testo = _sostituisci_comando(testo, "\\radice", lambda n, a: f"(({a})^(1/({n})))")
-    testo = _sostituisci_comando(testo, "\\sqrt", lambda a: f"sqrt({a})")
-    testo = testo.replace("\\cdot", "*").replace("\\times", "*").replace("\\infty", "oo")
-    testo = testo.replace("\\to", "->").replace("\\rightarrow", "->")
-    testo = re.sub(r"\\(arcsin|arccos|arctan|sinh|cosh|tanh|sin|cos|tan|cot|ln|log|exp|pi|lim|int)(?![A-Za-z])", r" \1 ", testo)
-    testo = testo.replace("\\sum", " serie ").replace("\\geq", ">=").replace("\\ge", ">=")
-    testo = testo.replace("\\iint", " integrale doppio di ").replace("\\nabla", " gradiente di ")
-    testo = testo.replace("\\leq", "<=").replace("\\le", "<=")
-    testo = re.sub(r"\\[A-Za-z]+", " ", testo)  # comandi sconosciuti: li togliamo
-    # Le graffe rimaste (es. in x^{2}) diventano parentesi tonde
-    return testo.replace("{", "(").replace("}", ")")
-
-
-# ---------- 3. Dalla frase al Problema ----------
+# ---------- 2. Dalla frase al Problema ----------
 
 
 def _senza_accenti(testo: str) -> str:
-    return "".join(c for c in unicodedata.normalize("NFD", testo) if unicodedata.category(c) != "Mn")
+    return senza_accenti(testo)
 
 
 def _leggi_punto(testo: str) -> tuple[sympy.Expr, str]:
@@ -207,13 +125,16 @@ def _come_limite(testo: str) -> Problema | None:
     else:
         return None
 
-    punto_letto, direzione = _leggi_punto(punto)
+    # x -> ±∞ (anche +-oo, "più o meno infinito"): calcoleremo i limiti da entrambe le parti
+    entrambi = bool(re.fullmatch(r"\s*\(?\s*(?:±|∓|\+\s*/?\s*-|-\s*/?\s*\+|piu\s+o\s+meno\s*)\s*oo\s*\)?\s*", punto, re.I))
+    punto_letto, direzione = (sympy.oo, "+-") if entrambi else _leggi_punto(punto)
     return Problema(
         tipo="limite",
         funzione=leggi_espressione(_pulisci_funzione(funzione)),
         variabile=sympy.Symbol(variabile.lower()),
         punto=punto_letto,
         direzione=direzione,
+        entrambi_infiniti=entrambi,
     )
 
 
@@ -522,10 +443,17 @@ def interpreta(testo: str, tipo: str = "auto") -> Problema:
     """
     if not testo or not testo.strip():
         raise ErroreRisolutore("Scrivi un esercizio da risolvere.")
+    # Esercizio letto da un file, con la formula tra $...$: dopo l'ultima formula conta solo il
+    # resto della sua riga (le righe successive sono commenti o suggerimenti, non la formula)
+    if testo.count("$") >= 2 and (a_capo := testo.find("\n", testo.rfind("$"))) != -1:
+        testo = testo[:a_capo]
     # Lavoriamo su una copia semplificata: senza accenti, LaTeX convertito, spazi puliti
-    pulito = _senza_accenti(latex_in_testo(testo))
+    # (esponenti e indici scritti in piccolo, come in ∫₀¹ x² dx, diventano ^ e _)
+    pulito = _senza_accenti(normalizza_simboli(latex_in_testo(testo)))
     # (il punto esclamativo non si toglie: in una formula è il fattoriale, es. 1/n!)
     pulito = re.sub(r"\s+", " ", pulito).strip().rstrip(".;,?")
+    # "più o meno infinito", "± infinito", "+-oo" -> ±oo (prima delle regole qui sotto, che lo spezzerebbero)
+    pulito = re.sub(r"(?:\bpiu\s+o\s+meno\s*|±\s*|\+\s*/?\s*-\s*)(?:infinito|inf|oo|∞)\b", "±oo", pulito, flags=re.I)
     # "più infinito", "+ infinito", "meno infinito" -> +oo, -oo
     pulito = re.sub(r"(?:\bpiu|\+)\s*(?:infinito|inf|oo|∞)\b", "+oo", pulito, flags=re.I)
     pulito = re.sub(r"(?:\bmeno|-)\s*(?:infinito|inf|oo|∞)\b", "-oo", pulito, flags=re.I)

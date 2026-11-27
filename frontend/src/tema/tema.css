@@ -343,6 +343,64 @@ p {
   padding: 12px 14px;
 }
 
+/* Pulsanti dei simboli matematici sotto il riquadro dell'esercizio */
+.barra-simboli {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.simbolo {
+  min-width: 34px;
+  padding: 4px 8px;
+  background: var(--blu-profondo);
+  border: 1px solid var(--linea-tenue);
+  color: var(--azzurrino);
+  font-family: "KaTeX_Main", "Cambria Math", var(--font-testo);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.simbolo:hover,
+.simbolo:focus-visible {
+  border-color: var(--accento);
+  color: var(--accento);
+}
+
+/* Anteprima: come l'app ha capito l'esercizio mentre lo si scrive */
+.anteprima {
+  margin: 12px 0 0;
+  padding: 8px 14px;
+  border-left: 2px solid var(--ok);
+  background: rgba(126, 226, 168, 0.06);
+  overflow-x: auto;
+}
+
+.anteprima .katex-display {
+  margin: 4px 0;
+  text-align: left;
+}
+
+.anteprima-dubbio {
+  border-left-color: var(--linea);
+  background: none;
+  color: var(--azzurrino);
+  font-size: 13px;
+}
+
+.anteprima-etichetta {
+  font-family: var(--font-tecnico);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ok);
+}
+
+.anteprima-dubbio .anteprima-etichetta {
+  color: var(--azzurrino);
+}
+
 .campo-esercizio::placeholder {
   color: rgba(169, 200, 245, 0.7);
 }
@@ -879,7 +937,8 @@ input:focus-visible {
 }
 
 .esempio:hover:not(:disabled),
-.esempio:focus-visible {
+.esempio:focus-visible,
+.esempio.scelto {
   color: var(--accento);
   border-color: var(--accento);
   outline: none;
@@ -923,6 +982,61 @@ input:focus-visible {
 .esercizio.scelto {
   border-color: var(--accento);
   outline: none;
+}
+
+/* "Risolvi da un file": schede Esercizi / Solo le formule */
+.schede-vista {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px dashed var(--linea-tenue);
+  margin-bottom: 10px;
+}
+
+.scheda-vista {
+  padding: 6px 12px;
+  background: none;
+  border: 1px solid transparent;
+  border-bottom: none;
+  color: var(--azzurrino);
+  font-family: var(--font-tecnico);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.scheda-vista.attiva {
+  border-color: var(--linea-tenue);
+  background: rgba(11, 61, 145, 0.35);
+  color: var(--accento);
+}
+
+.formula-da-file {
+  white-space: normal;
+  align-items: center;
+}
+
+.formula-da-file-corpo {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.formula-tipo {
+  color: var(--ok);
+}
+
+.formula-tipo.da-scegliere {
+  color: var(--accento);
+}
+
+/* Formula senza operazione: lo studente sceglie cosa calcolare */
+.scegli-tipo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
 }
 
 /* Le formule lunghe scorrono in orizzontale invece di uscire dal pannello */

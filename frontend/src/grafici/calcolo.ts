@@ -67,8 +67,18 @@ export function formatta(numero: number, cifre = 4): string {
 
 /** Calcola una costante scritta dallo studente, es. "pi/2" o "2*e". NaN se non è valida. */
 export function leggiNumero(testo: string): number {
+  const frazioni: Record<string, string> = { "½": "(1/2)", "⅓": "(1/3)", "¼": "(1/4)", "¾": "(3/4)", "⅔": "(2/3)" };
+  const scritto = testo
+    .replace(/(\d),(\d)/g, "$1.$2") // virgola decimale
+    .replace(/[−–]/g, "-")
+    .replace(/π/g, "pi")
+    .replace(/[½⅓¼¾⅔]/g, (c) => frazioni[c])
+    .replace(/²/g, "^2")
+    .replace(/³/g, "^3")
+    .replace(/√\(/g, "sqrt(")
+    .replace(/√(\d+(?:\.\d+)?|pi|e)/g, "sqrt($1)");
   try {
-    const valore = compile(testo.replace(",", ".").replace("π", "pi")).evaluate({});
+    const valore = compile(scritto).evaluate({});
     return typeof valore === "number" && Number.isFinite(valore) ? valore : NaN;
   } catch {
     return NaN;

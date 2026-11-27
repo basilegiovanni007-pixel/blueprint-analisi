@@ -16,6 +16,7 @@ import {
   type Opzioni,
 } from "../api/client";
 import CampiEtichette from "./CampiEtichette";
+import TestoConFormule from "./TestoConFormule";
 
 type Props = {
   documento: Documento;
@@ -37,7 +38,9 @@ function TestoBlocco({ testo, onSalva, originale }: PropsTesto) {
   if (bozza === null) {
     return (
       <>
-        <p>{testo}</p>
+        <p>
+          <TestoConFormule testo={testo} />
+        </p>
         <button className="bottone-testo" onClick={() => setBozza(testo)}>
           Correggi
         </button>

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 
 import { cercaNelMagazzino, indirizzoFile, type RisultatoRicerca } from "../api/client";
+import TestoConFormule from "./TestoConFormule";
 
 export default function RicercaMagazzino() {
   const [domanda, setDomanda] = useState("");
@@ -66,7 +67,9 @@ export default function RicercaMagazzino() {
                   {Math.round(risultato.somiglianza * 100)}%
                 </span>
               </div>
-              <p>{risultato.testo}</p>
+              <p>
+                <TestoConFormule testo={risultato.testo} />
+              </p>
             </li>
           ))}
         </ol>

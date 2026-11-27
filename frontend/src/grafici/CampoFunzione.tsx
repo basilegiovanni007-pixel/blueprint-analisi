@@ -1,5 +1,7 @@
 // Campo in cui lo studente scrive una funzione, con esempi pronti e messaggio d'errore.
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+
+import BarraSimboli from "../componenti/BarraSimboli";
 
 type Props = {
   etichetta: string; // es. "f(x) ="
@@ -11,15 +13,17 @@ type Props = {
 };
 
 export default function CampoFunzione({ etichetta, valore, onCambia, esempi = [], errore, children }: Props) {
+  const campo = useRef<HTMLInputElement>(null); // serve ai pulsanti dei simboli
   return (
     <div className="campo-funzione">
       <div className="campo-funzione-riga">
         <label className="campo campo-largo">
           <span>{etichetta}</span>
-          <input value={valore} onChange={(e) => onCambia(e.target.value)} spellCheck={false} autoComplete="off" />
+          <input ref={campo} value={valore} onChange={(e) => onCambia(e.target.value)} spellCheck={false} autoComplete="off" />
         </label>
         {children}
       </div>
+      <BarraSimboli campo={campo} valore={valore} onCambia={onCambia} soloFunzioni />
       {esempi.length > 0 && (
         <div className="esempi esempi-compatti">
           <span className="nota">Prova con:</span>

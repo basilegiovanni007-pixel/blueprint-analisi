@@ -2,6 +2,8 @@
 .env
 .claude/
 dati/
+# Modelli per leggere le formule (160 MB): si scaricano con installer/scarica_modelli.py
+modelli/
 backend/.venv/
 __pycache__/
 .pytest_cache/

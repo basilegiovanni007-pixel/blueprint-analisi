@@ -38,6 +38,12 @@ hiddenimports += collect_submodules("uvicorn") + collect_submodules("app")
 # Le pagine del frontend (cartella frontend/dist, creata con "npm run build")
 datas += [(str(RADICE / "frontend" / "dist"), "frontend")]
 
+# I modelli che leggono le formule (Pix2Text, scaricati da scarica_modelli.py)
+MODELLI_FORMULE = RADICE / "modelli" / "formule"
+if not (MODELLI_FORMULE / "mfr-encoder_model.onnx").exists():
+    raise SystemExit("Mancano i modelli delle formule: esegui installer/scarica_modelli.py")
+datas += [(str(MODELLI_FORMULE), "modelli_formule")]
+
 a = Analysis(
     [str(BACKEND / "blueprint.py")],
     pathex=[str(BACKEND)],

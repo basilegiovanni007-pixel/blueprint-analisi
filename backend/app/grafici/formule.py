@@ -24,6 +24,12 @@ def in_js(espressione: sympy.Expr) -> str:
     """Traduce un'espressione SymPy nella scrittura di mathjs (es. x**2 -> x^2)."""
     if espressione.has(*NON_DISEGNABILI):
         raise ErroreRisolutore("Questa funzione non si può disegnare.")
+    # La radice cubica si disegna anche per x < 0 (∛-8 = -2): mathjs ha cbrt, mentre x^(1/3)
+    # per i numeri negativi non darebbe un numero reale e metà del grafico sparirebbe
+    espressione = espressione.replace(
+        lambda e: e.is_Pow and e.exp == sympy.Rational(1, 3),
+        lambda e: sympy.Function("cbrt")(e.base),
+    )
     testo = sympy.sstr(espressione).replace("**", "^")
     return re.sub(r"\b[A-Za-z_]\w*\b", lambda m: RINOMINA.get(m.group(0), m.group(0)), testo)
 

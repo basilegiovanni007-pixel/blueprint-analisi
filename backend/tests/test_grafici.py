@@ -39,7 +39,7 @@ def test_funzione_con_parametri(client):
 
 
 def test_funzione_non_valida(client):
-    risposta = client.post("/api/grafici/funzione", json={"testo": "xsin(x)"})
+    risposta = client.post("/api/grafici/funzione", json={"testo": "x + dove"})
     assert risposta.status_code == 422
     assert "Non riconosco" in risposta.json()["detail"]
 

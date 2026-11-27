@@ -4,6 +4,7 @@ Impostazioni generali del backend: dove salvare i dati e gli elenchi fissi
 """
 
 import os
+import sys
 from pathlib import Path
 
 # Cartella principale del progetto (quella che contiene "backend" e "frontend")
@@ -15,6 +16,15 @@ CARTELLA_DATI = Path(os.environ.get("BLUEPRINT_DATI", RADICE / "dati"))
 CARTELLA_FILE = CARTELLA_DATI / "file"  # i documenti originali caricati
 CARTELLA_INDICE = CARTELLA_DATI / "indice"  # il database vettoriale (ChromaDB)
 PERCORSO_DB = CARTELLA_DATI / "blueprint.db"  # il database SQLite
+
+# Modelli che leggono le formule nelle immagini (Pix2Text, licenza MIT): nel programma
+# installato sono inclusi; durante lo sviluppo si scaricano con installer/scarica_modelli.py
+if os.environ.get("BLUEPRINT_MODELLI_FORMULE"):
+    CARTELLA_MODELLI_FORMULE = Path(os.environ["BLUEPRINT_MODELLI_FORMULE"])
+elif hasattr(sys, "_MEIPASS"):  # programma installato (PyInstaller)
+    CARTELLA_MODELLI_FORMULE = Path(sys._MEIPASS) / "modelli_formule"
+else:
+    CARTELLA_MODELLI_FORMULE = RADICE / "modelli" / "formule"
 
 # Modello che trasforma il testo in vettori. È multilingua e funziona bene in italiano.
 # La prima volta viene scaricato (circa 220 MB), poi resta sul computer.

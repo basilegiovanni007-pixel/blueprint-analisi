@@ -9,6 +9,7 @@ Regola d'oro: se i passaggi non portano al risultato di SymPy, NON vengono mostr
 """
 
 import sympy
+from dataclasses import replace
 
 from app.grafici.formule import come_numero, in_js
 from app.risolutore.analisi2 import risolvi_critici, risolvi_doppio, risolvi_gradiente, risolvi_vincolati
@@ -97,8 +98,68 @@ def _dati_grafico(p: Problema, s: Svolgimento) -> dict | None:
         return None  # funzione non disegnabile: la soluzione resta valida, semplicemente senza grafico
 
 
+def _risolvi_piu_meno_infinito(p: Problema, biblioteca: Biblioteca) -> dict:
+    """
+    Limite per x -> ±∞: sono due limiti. Risolviamo per x -> +∞ con tutti i passaggi, poi
+    calcoliamo quello per x -> -∞. Se coincidono basta dirlo; se no mostriamo anche i
+    passaggi per -∞ e il risultato è doppio (es. arctan x: π/2 a +∞, -π/2 a -∞).
+    """
+    piu = replace(p, punto=sympy.oo, entrambi_infiniti=False)
+    meno = replace(p, punto=-sympy.oo, entrambi_infiniti=False)
+    risposta = risolvi(piu, biblioteca)
+    x, f = L(p.variabile), p.funzione
+    valore_piu = calcola_limite(f, p.variabile, sympy.oo, "+-")
+    valore_meno = calcola_limite(f, p.variabile, -sympy.oo, "+-")
+    uguali_ai_due_lati = (valore_piu is None and valore_meno is None) or (
+        valore_piu is not None and valore_meno is not None and uguali(valore_piu, valore_meno)
+    )
+    risposta["problema"]["latex"] = p.latex()
+    passaggi = risposta["passaggi"]
+    controlli = risposta["_controlli"]["passaggi"]
+
+    def aggiungi(titolo: str, testo: str, formula: str | None) -> None:
+        passaggi.append(
+            {"numero": len(passaggi) + 1, "titolo": titolo, "testo": testo, "formula": formula,
+             "concetto": None, "citazione": None, "mancante": False, "domanda": None}
+        )  # fmt: skip
+        controlli.append(None)
+
+    if uguali_ai_due_lati:
+        aggiungi(
+            "E per x che tende a −∞?",
+            f"Rifacendo il calcolo per ${x} \\to -\\infty$ si ottiene lo stesso risultato: "
+            f"il limite vale {risposta['risultato_latex'] and '$' + risposta['risultato_latex'] + '$'} da entrambe le parti.",
+            rf"\lim_{{{x} \to -\infty}} {L(f)} = {risposta['risultato_latex']}",
+        )
+        risposta["risposta_latex"] = rf"{p.latex()} = {risposta['risultato_latex']}"
+        return risposta
+
+    # Risultati diversi: servono anche i passaggi per -∞
+    risposta_meno = risolvi(meno, biblioteca)
+    aggiungi(
+        "E per x che tende a −∞?",
+        "Il limite da sinistra è diverso: rifacciamo i passaggi per $" + x + r" \to -\infty$.",
+        None,
+    )
+    for passaggio, controllo in zip(risposta_meno["passaggi"], risposta_meno["_controlli"]["passaggi"]):
+        passaggi.append({**passaggio, "numero": len(passaggi) + 1, "titolo": f"(x → −∞) {passaggio['titolo']}"})
+        controlli.append(controllo)
+    piu_latex, meno_latex = risposta["risultato_latex"], risposta_meno["risultato_latex"]
+    risposta["risultato_latex"] = rf"{piu_latex} \ \text{{per }} {x} \to +\infty, \quad {meno_latex} \ \text{{per }} {x} \to -\infty"
+    risposta["risposta_latex"] = (
+        rf"\lim_{{{x} \to +\infty}} {L(f)} = {piu_latex}, \qquad \lim_{{{x} \to -\infty}} {L(f)} = {meno_latex}"
+    )
+    risposta["avvisi"] = list(dict.fromkeys(risposta["avvisi"] + risposta_meno["avvisi"]))
+    risposta["passaggi_verificati"] = risposta["passaggi_verificati"] and risposta_meno["passaggi_verificati"]
+    risposta["controllo_finale"] = None  # la risposta è doppia: niente domanda finale unica
+    risposta["_controlli"]["finale"] = None
+    return risposta
+
+
 def risolvi(p: Problema, biblioteca: Biblioteca) -> dict:
     """Risolve il problema e prepara la risposta per il frontend."""
+    if p.tipo == "limite" and p.entrambi_infiniti:
+        return _risolvi_piu_meno_infinito(p, biblioteca)
     try:
         if p.tipo in ANALISI2:
             svolgimento = ANALISI2[p.tipo](p)

@@ -1,6 +1,7 @@
 // Pagina Grafici: lo studio di funzione animato e il laboratorio di visualizzazioni.
 // In alto ci sono le schede per passare da uno strumento all'altro.
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import Intestazione from "../componenti/Intestazione";
 import Esplora from "../grafici/Esplora";
@@ -22,6 +23,9 @@ const STRUMENTI = [
 ];  // prettier-ignore
 
 export default function Grafici() {
+  // /grafici?funzione=...: si arriva dal Risolutore con una funzione da studiare
+  const [parametri] = useSearchParams();
+  const iniziale = parametri.get("funzione") ?? undefined;
   const [scelto, setScelto] = useState("studio");
   const strumento = STRUMENTI.find((s) => s.chiave === scelto)!;
   const Componente = strumento.Componente;
@@ -45,7 +49,7 @@ export default function Grafici() {
       </div>
 
       {/* key: cambiando scheda lo strumento riparte da zero */}
-      <Componente key={scelto} />
+      {scelto === "studio" ? <StudioFunzione key={scelto} iniziale={iniziale} /> : <Componente key={scelto} />}
     </>
   );
 }

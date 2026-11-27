@@ -36,6 +36,9 @@ REGOLE_TIPO: list[tuple[str, str]] = [
 # Simboli che possono precedere la parola chiave (numeri, cancelletti del Markdown, asterischi...)
 PREFISSO = r"^[\s#*_\-\d.)(]*"
 
+# Intestazioni che aprono sempre un blocco nuovo, anche in mezzo a un paragrafo
+INTESTAZIONE_FORTE = r"(?:esercizio|teor\w*|thm\b|lemma|prop\.|proposizione|corol\w*|definiz\w*|def\b|oss\w*|esemp\w*)"
+
 
 def indovina_tipo(testo: str) -> str:
     """Cerca di capire se un testo è una definizione, un teorema, ecc. guardando come inizia."""
@@ -62,17 +65,32 @@ def _spezza_lungo(testo: str) -> list[str]:
     return pezzi
 
 
+def _dividi_alle_intestazioni(paragrafo: str) -> list[str]:
+    """
+    Nei fogli di esercizi e negli appunti letti da foto le righe sono tutte alla stessa
+    distanza: diventano un unico paragrafo, con "Esercizio 1", "Esercizio 2"... su righe
+    interne. Lo dividiamo a ogni riga che inizia con un'intestazione.
+    """
+    pezzi: list[list[str]] = [[]]
+    for riga in paragrafo.split("\n"):
+        # Solo le intestazioni "forti": "Svolgimento:" o "Regola" a inizio riga continuano il blocco
+        if pezzi[-1] and re.match(PREFISSO + INTESTAZIONE_FORTE, riga, flags=re.IGNORECASE):
+            pezzi.append([])
+        pezzi[-1].append(riga)
+    return ["\n".join(righe) for righe in pezzi if "".join(righe).strip()]
+
+
 def dividi_in_blocchi(paragrafi: list[Paragrafo]) -> list[BloccoGrezzo]:
     """
     Unisce i paragrafi in blocchi. Si apre un nuovo blocco quando:
-    - il paragrafo inizia con una parola chiave (Definizione, Teorema, Esempio...);
+    - il paragrafo (o una sua riga) inizia con una parola chiave (Definizione, Teorema, Esempio...);
     - il blocco corrente ha già raggiunto la lunghezza ideale.
     """
     blocchi: list[BloccoGrezzo] = []
     corrente: BloccoGrezzo | None = None
 
     for pagina, paragrafo in paragrafi:
-        for pezzo in _spezza_lungo(paragrafo):
+        for pezzo in (p for parte in _dividi_alle_intestazioni(paragrafo) for p in _spezza_lungo(parte)):
             tipo = indovina_tipo(pezzo)
             inizia_nuovo = (
                 corrente is None

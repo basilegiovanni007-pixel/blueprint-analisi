@@ -16,10 +16,10 @@ from app.db.sessione import apri_sessione
 from app.magazzino.estrazione import FileIlleggibile
 from app.magazzino.ocr import OcrNonDisponibile
 from app.risolutore.citazioni import Biblioteca
-from app.risolutore.da_file import leggi_esercizi
+from app.risolutore.da_file import leggi_file
 from app.risolutore.interpreta import interpreta
 from app.risolutore.modelli import ErroreRisolutore
-from app.risolutore.risolvi import ARGOMENTO_DI_TIPO, risolvi
+from app.risolutore.risolvi import ARGOMENTO_DI_TIPO, DESCRIZIONI, risolvi
 
 router = APIRouter(prefix="/api/risolutore", tags=["risolutore"])
 
@@ -27,6 +27,19 @@ router = APIRouter(prefix="/api/risolutore", tags=["risolutore"])
 class Richiesta(BaseModel):
     testo: str  # l'esercizio: una frase, LaTeX o solo la formula
     tipo: str = "auto"  # "auto", "limite", "derivata" oppure "integrale"
+
+
+@router.post("/anteprima")
+def anteprima(richiesta: Richiesta) -> dict:
+    """
+    Come l'app ha capito l'esercizio, senza risolverlo: il riquadro del Risolutore lo mostra
+    mentre lo studente scrive, così si accorge subito se una formula è stata letta male.
+    """
+    try:
+        problema = interpreta(richiesta.testo, richiesta.tipo)
+    except ErroreRisolutore as errore:
+        raise HTTPException(status_code=422, detail=str(errore))
+    return {"tipo": problema.tipo, "descrizione": DESCRIZIONI[problema.tipo], "latex": problema.latex()}
 
 
 @router.post("/risolvi")
@@ -49,7 +62,7 @@ def risolvi_esercizio(richiesta: Richiesta, sessione: Session = Depends(apri_ses
 
 @router.post("/da-file")
 def esercizi_da_file(file: UploadFile = File(...)) -> dict:
-    """Legge un file e restituisce l'elenco degli esercizi che contiene."""
+    """Legge un file e restituisce gli esercizi che contiene e, a parte, tutte le sue formule."""
     nome = Path(file.filename or "esercizi").name
     estensione = Path(nome).suffix.lower()
 
@@ -64,10 +77,10 @@ def esercizi_da_file(file: UploadFile = File(...)) -> dict:
         raise HTTPException(status_code=413, detail="Il file supera i 50 MB.")
 
     try:
-        esercizi, letto_con_ocr = leggi_esercizi(nome, contenuto)
+        letto = leggi_file(nome, contenuto)
     except FileIlleggibile as errore:
         raise HTTPException(status_code=422, detail=str(errore))
     except OcrNonDisponibile as errore:
         raise HTTPException(status_code=503, detail=str(errore))
     # letto_con_ocr: il testo viene da una foto, quindi le formule vanno ricontrollate prima di risolvere
-    return {"nome_file": nome, "esercizi": esercizi, "letto_con_ocr": letto_con_ocr}
+    return {"nome_file": nome, **letto}

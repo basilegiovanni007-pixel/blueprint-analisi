@@ -1,8 +1,11 @@
 // Pagina principale: lo studente scrive (o carica da file) un esercizio e riceve
 // la soluzione passo passo, con le fonti prese dal suo Magazzino.
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
-import { risolvi, type Soluzione } from "../api/client";
+import { risolvi, type FormulaDaFile, type Soluzione } from "../api/client";
+import AnteprimaEsercizio from "../componenti/AnteprimaEsercizio";
+import BarraSimboli from "../componenti/BarraSimboli";
 import Caricamento from "../componenti/Caricamento";
 import EserciziDaFile from "../componenti/EserciziDaFile";
 import Intestazione from "../componenti/Intestazione";
@@ -47,8 +50,11 @@ export default function Risolutore() {
   const [soluzione, setSoluzione] = useState<Soluzione | null>(null);
   const [testoRisolto, setTestoRisolto] = useState("");
   const [daFoto, setDaFoto] = useState(false); // il testo nel riquadro viene da una foto?
+  // Formula presa da un file che non dice cosa calcolare: lo studente sceglie il tipo
+  const [daScegliere, setDaScegliere] = useState(false);
   const [errore, setErrore] = useState("");
   const [inCorso, setInCorso] = useState(false);
+  const campo = useRef<HTMLTextAreaElement>(null); // il riquadro: serve ai pulsanti dei simboli
 
   // Chiede la soluzione al backend. "esercizio" permette di risolvere subito un testo
   // appena scelto (da un esempio o da un file) senza aspettare che React aggiorni "testo".
@@ -61,6 +67,7 @@ export default function Risolutore() {
       setSoluzione(await risolvi(esercizio, tipoScelto));
       setTestoRisolto(esercizio); // il testo può cambiare dopo: teniamo quello davvero risolto
       setDaFoto(false); // risolto: l'avviso sul testo letto dalla foto non serve più
+      setDaScegliere(false);
     } catch (e) {
       setErrore((e as Error).message);
     }
@@ -71,6 +78,7 @@ export default function Risolutore() {
     setTesto(esercizio);
     setTipo("auto");
     setDaFoto(false);
+    setDaScegliere(false);
     avvia(esercizio, "auto");
   }
 
@@ -81,7 +89,28 @@ export default function Risolutore() {
     setSoluzione(null);
     setErrore("");
     setDaFoto(true);
+    setDaScegliere(false);
     window.scrollTo({ top: 0, behavior: "smooth" }); // il riquadro dell'esercizio è in alto
+  }
+
+  // Formula scelta dall'elenco "Solo le formule" di un file
+  function formulaScelta(formula: FormulaDaFile, foto: boolean) {
+    if (formula.tipo && !foto) {
+      usa(formula.testo); // si capisce già cosa calcolare (un limite, un integrale...): risolviamo
+      return;
+    }
+    if (formula.tipo) {
+      daControllare(formula.testo); // da una foto: prima si controlla
+      return;
+    }
+    // Una funzione "da sola" (es. f(x) = ...): lo studente sceglie cosa farne
+    setTesto(formula.latex);
+    setTipo("auto");
+    setSoluzione(null);
+    setErrore("");
+    setDaFoto(foto);
+    setDaScegliere(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   return (
@@ -95,6 +124,7 @@ export default function Risolutore() {
       <div className="griglia-pannelli">
         <Pannello titolo="Esercizio" largo classe="non-stampare">
           <textarea
+            ref={campo}
             className="campo-esercizio"
             value={testo}
             onChange={(e) => setTesto(e.target.value)}
@@ -102,14 +132,38 @@ export default function Risolutore() {
               // Ctrl+Invio risolve senza dover usare il mouse
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) avvia();
             }}
-            placeholder="Scrivi a parole o in LaTeX. Esempio: limite per x che tende a 0 di sin(x)/x"
+            placeholder={"Scrivi a parole, con i simboli o in LaTeX. Esempi: limite per x che tende a 0 di sin(x)/x · ∫₀¹ x²√(1+x) dx · \\frac{d}{dx} sen²x"}
             aria-label="Testo dell'esercizio"
           />
+          <BarraSimboli campo={campo} valore={testo} onCambia={setTesto} />
+          <AnteprimaEsercizio testo={testo} tipo={tipo} />
           {daFoto && (
             <p className="messaggio-avviso" style={{ margin: "12px 0 0" }}>
               Esercizio letto da una foto: controlla che formule e numeri siano giusti (per esempio x^2, sin(x),
               frazioni) e correggili qui sopra, poi premi Risolvi.
             </p>
+          )}
+          {daScegliere && (
+            <div className="messaggio-avviso scegli-tipo">
+              <span>Questa formula non dice cosa calcolare. Scegli:</span>
+              {TIPI.filter((t) => t.valore !== "auto").map((t) => (
+                <button
+                  key={t.valore}
+                  className={"esempio" + (tipo === t.valore ? " scelto" : "")}
+                  onClick={() => setTipo(t.valore)}
+                >
+                  {t.nome}
+                </button>
+              ))}
+              <Link className="esempio" to={`/grafici?funzione=${encodeURIComponent(testo)}`}>
+                Studiala nei Grafici
+              </Link>
+              {tipo === "limite" && (
+                <span className="nota">
+                  Per un limite scrivi anche dove tende x, ad esempio aggiungendo all'inizio «x → 0».
+                </span>
+              )}
+            </div>
           )}
           <div className="riga-azioni">
             <button className="bottone" onClick={() => avvia()} disabled={inCorso || !testo.trim()}>
@@ -139,7 +193,7 @@ export default function Risolutore() {
         </Pannello>
 
         <Pannello titolo="Oppure risolvi da un file" largo classe="non-stampare">
-          <EserciziDaFile onScelto={usa} onDaControllare={daControllare} />
+          <EserciziDaFile onScelto={usa} onDaControllare={daControllare} onFormula={formulaScelta} />
         </Pannello>
 
         {errore && (

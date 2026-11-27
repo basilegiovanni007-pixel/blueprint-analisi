@@ -123,6 +123,26 @@ export type DatiGrafico = DatiFunzione | DatiSuperficie;
 
 export type EsercizioDaFile = { numero: number; testo: string };
 
+// Una formula trovata in un file, a parte dal testo
+export type FormulaDaFile = {
+  numero: number;
+  latex: string;
+  contesto: string; // le parole che la precedono, per riconoscerla
+  testo: string; // ciò che va nel riquadro del Risolutore
+  tipo: string | null; // cosa calcolare, se si capisce (null = lo sceglie lo studente)
+  descrizione: string | null;
+};
+
+// Come l'app ha capito l'esercizio (senza risolverlo): per l'anteprima sotto il riquadro
+export type Anteprima = { tipo: string; descrizione: string; latex: string };
+
+export const anteprima = (testo: string, tipo: string) =>
+  chiedi<Anteprima>("/api/risolutore/anteprima", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ testo, tipo }),
+  });
+
 export async function risolvi(testo: string, tipo: string) {
   const soluzione = await chiedi<Soluzione>("/api/risolutore/risolvi", {
     method: "POST",
@@ -137,7 +157,7 @@ export function leggiEserciziDaFile(file: File) {
   const pacco = new FormData();
   pacco.append("file", file);
   // letto_con_ocr: gli esercizi vengono da una foto, quindi le formule vanno ricontrollate
-  return chiedi<{ nome_file: string; esercizi: EsercizioDaFile[]; letto_con_ocr: boolean }>("/api/risolutore/da-file", {
+  return chiedi<{ nome_file: string; esercizi: EsercizioDaFile[]; formule: FormulaDaFile[]; letto_con_ocr: boolean }>("/api/risolutore/da-file", {
     method: "POST",
     body: pacco,
   });

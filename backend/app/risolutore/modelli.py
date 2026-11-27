@@ -23,6 +23,7 @@ class Problema:
     # Solo per i limiti
     punto: sympy.Expr | None = None
     direzione: str = "+-"  # "+" da destra, "-" da sinistra, "+-" da entrambi i lati
+    entrambi_infiniti: bool = False  # x -> ±∞: si calcolano i limiti a +∞ e a -∞
     # Solo per le derivate
     ordine: int = 1
     # Solo per gli integrali definiti
@@ -70,7 +71,8 @@ class Problema:
             )
         if self.tipo == "limite":
             verso = {"+": "^{+}", "-": "^{-}", "+-": ""}[self.direzione]
-            return rf"\lim_{{{x} \to {L(self.punto)}{verso}}} {_tra_parentesi(self.funzione)}"
+            punto = r"\pm\infty" if self.entrambi_infiniti else L(self.punto)
+            return rf"\lim_{{{x} \to {punto}{verso}}} {_tra_parentesi(self.funzione)}"
         if self.tipo == "derivata":
             if self.ordine == 1:
                 return rf"\frac{{d}}{{d{x}}}\left[{f}\right]"

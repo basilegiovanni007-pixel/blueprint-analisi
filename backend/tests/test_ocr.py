@@ -14,7 +14,7 @@ import pymupdf
 import pytest
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from app.magazzino.ocr import raggruppa_in_paragrafi
+from app.magazzino.ocr import CORREZIONI, raggruppa_in_paragrafi
 
 # Caratteri "a mano" di Windows; se mancano (es. su Linux) i test con le foto vengono saltati
 CARATTERI = [Path("C:/Windows/Fonts/segoepr.ttf"), Path("C:/Windows/Fonts/Inkfree.ttf")]
@@ -62,8 +62,10 @@ def carica(client, nome, contenuto, **etichette):
 def test_righe_raggruppate_in_paragrafi():
     # (x, y in alto, altezza, testo), come le dà l'OCR: righe ogni 60 pixel, con riquadri alti 80
     # che si sovrappongono; prima di "Esempio" c'è una riga lasciata vuota (passo 120)
-    righe = [(10, 120, 80, "allora coincide"), (10, 0, 80, "Teorema di"), (10, 60, 80, "de l'Hopital"), (10, 240, 80, "Esempío ×")]
+    righe = [(10, 120, 80, "allora coincide"), (10, 0, 80, "Teorema di"), (10, 60, 80, "de l'Hopital"), (10, 240, 80, "Esempio x")]
     assert raggruppa_in_paragrafi(righe) == ["Teorema di\nde l'Hopital\nallora coincide", "Esempio x"]
+    # Le correzioni degli errori tipici si applicano al testo letto dall'OCR, non alle formule in LaTeX
+    assert "Esempío ×".translate(CORREZIONI) == "Esempio x"
     # Una riga del foglio divisa in due pezzi viene ricomposta da sinistra a destra
     divisa = [(400, 2, 80, "sin(x)/x"), (10, 0, 80, "Il limite di"), (10, 60, 80, "vale 1")]
     assert raggruppa_in_paragrafi(divisa) == ["Il limite di sin(x)/x\nvale 1"]

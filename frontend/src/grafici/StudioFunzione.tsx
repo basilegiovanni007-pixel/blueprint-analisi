@@ -14,8 +14,8 @@ import { compila } from "./calcolo";
 
 const ESEMPI = ["x^3 - 3x", "(x^2+1)/(x-1)", "x*e^(-x)", "ln(x)/x", "e^(-x^2)", "sin(x)"];
 
-export default function StudioFunzione() {
-  const [testo, setTesto] = useState("x^3 - 3x");
+export default function StudioFunzione({ iniziale }: { iniziale?: string }) {
+  const [testo, setTesto] = useState(iniziale ?? "x^3 - 3x");
   const [studio, setStudio] = useState<Studio | null>(null);
   const [errore, setErrore] = useState("");
   const [inCorso, setInCorso] = useState(false);
@@ -36,6 +36,12 @@ export default function StudioFunzione() {
     }
     setInCorso(false);
   }
+
+  // Arrivati con una funzione già scelta (dal Risolutore): la studiamo subito
+  useEffect(() => {
+    if (iniziale) avvia();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const ultima = studio ? studio.tappe.length - 1 : 0;
 

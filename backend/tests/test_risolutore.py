@@ -78,7 +78,7 @@ def test_lettura_formule(scritta, attesa):
     assert uguali(leggi_espressione(scritta), attesa)
 
 
-@pytest.mark.parametrize("pericolosa", ["__import__('os')", "x; print(1)", "open('a')", "xsin(x)", "", "x +* 2"])
+@pytest.mark.parametrize("pericolosa", ["__import__('os')", "x; print(1)", "open('a')", "x + dove", "", "x +* 2"])
 def test_formule_non_valide_rifiutate(pericolosa):
     with pytest.raises(ErroreRisolutore):
         leggi_espressione(pericolosa)

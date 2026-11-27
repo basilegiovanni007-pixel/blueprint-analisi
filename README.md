@@ -52,6 +52,15 @@ Al primo avvio il backend scarica anche il modello linguistico per la ricerca
 
 Per spegnere l'app chiudi le due finestre nere.
 
+Per leggere le formule di foto e PDF servono anche i modelli per la matematica (circa 160 MB,
+da scaricare una volta sola, vedi [Formule nei file](#formule-nei-file)):
+
+```
+backend\.venv\Scripts\python.exe installer\scarica_modelli.py
+```
+
+Senza, l'app funziona lo stesso, ma legge le formule delle immagini solo come testo.
+
 ## Usare il Risolutore
 
 Scrivi l'esercizio nel riquadro e premi **Risolvi** (oppure Ctrl + Invio).
@@ -70,11 +79,26 @@ Scrivi l'esercizio nel riquadro e premi **Risolvi** (oppure Ctrl + Invio).
 | Massimi e minimi vincolati | `massimi e minimi di x*y con vincolo x^2 + y^2 = 1` |
 | Integrale doppio | `integrale doppio di x*y con x da 0 a 1 e y da 0 a x` · `integrale doppio di x + y su [0,1]x[0,2]` |
 
-Regole per scrivere le formule:
+Le formule si possono scrivere quasi in ogni modo, anche mescolando gli stili:
 
-- potenze con `^` (`x^2`), prodotti con `*` (`x*sin(x)`; `2x` va bene, `xsin(x)` no);
-- funzioni: `sin` (o `sen`), `cos`, `tan` (o `tg`), `ln`, `e^x`, `sqrt(x)`, `arctan`...;
-- infinito: `+oo`, `-oo`, `infinito`, `più infinito`.
+| Come | Esempi |
+|---|---|
+| Da calcolatrice | `x^2*sin(x)` · `(x+1)/(x-1)` · `sqrt(x)` · `e^(-x)` · `abs(x-1)` |
+| Con i simboli | `x²` · `e⁻ˣ` · `√(1−x²)` · `∛x` · `½x` · `log₂x` · `2πx` · `|x−1|` · `θ` |
+| LaTeX | `\frac{1}{\sqrt{x}}` · `\frac12` · `\sqrt x` · `\sin^2 x` · `\log_{2} x` · `{x \over 2}` |
+| Abbreviata | `sin x cos x` · `sen²x` · `tg x` · `sh x` · `ch x` · `sin⁻¹(x)` · `xsin(x)` · `0,5x` |
+| A parole | `radice di x` · `x al quadrato più 1` · `1 fratto x` · `e alla x` |
+
+Le regole per i casi ambigui sono quelle delle calcolatrici scientifiche: una funzione
+senza parentesi prende il termine che segue (`sin 2x` è sin(2x), `ln x + 1` è ln(x)+1);
+la radice senza parentesi prende solo ciò che segue subito (`√x+1` è √x + 1: per
+√(x+1) servono le parentesi); `x2` non si capisce (x² o 2x?) e l'app chiede di scriverlo meglio.
+I numeri con la virgola diventano frazioni esatte (`1,5` = 3/2).
+
+Mentre scrivi, sotto il riquadro compare **Ho capito**: l'esercizio come l'ha letto l'app,
+scritto "bene". Se non è quello che volevi, correggi prima di risolvere. I pulsanti sotto
+il riquadro (x², √, frazione, π, ∞, ∫, ∑...) inseriscono i simboli; con del testo
+selezionato lo "avvolgono" (seleziona `x+1`, premi √ e ottieni `√(x+1)`).
 
 Cosa trovi nella soluzione:
 
@@ -91,15 +115,25 @@ Nel riquadro **Oppure risolvi da un file** trascina un foglio di esercizi (PDF c
 testo, Word, `.txt`, `.md`, `.tex`). Se contiene più esercizi l'app li elenca: clicca
 quello che vuoi oppure scrivi "risolvi il 3". Per provare: `esempi/foglio-esercizi.md`.
 
+Puoi caricare anche **appunti o dispense** con testo e formule mescolati: nella scheda
+**Solo le formule** l'app elenca tutte le formule del file (scritte "bene", senza
+doppioni e senza il testo) e tu scegli quale analizzare, cliccandola o scrivendo "la 4".
+Per ogni formula l'app dice cosa si può calcolare, capendolo dalla formula stessa (un
+limite, un integrale, una serie) o dalla frase che la precede ("Calcolare la derivata
+di..."); una formula già con il risultato (`lim ... = 1`) viene ricalcolata per
+verificarla. Se la formula è solo una funzione, come $g(x)=e^{-x^2}$, la metti nel
+riquadro e scegli tu cosa farne: derivata, integrale, limite... Se il file non ha
+esercizi numerati, l'app mostra direttamente le formule.
+
 Limiti di questa versione gratuita (senza intelligenza artificiale):
 
 - capisce solo le frasi più comuni, del tipo mostrato nella tabella;
-- nei PDF le formule complesse (frazioni, esponenti) spesso vengono estratte male:
-  in quel caso l'esercizio compare nel riquadro e puoi correggerlo a mano;
-- puoi caricare anche la **foto** di un foglio di esercizi: il testo viene riconosciuto e
-  l'esercizio scelto compare nel riquadro **senza essere risolto subito**, perché le
-  formule scritte a mano vengono spesso lette male (es. `x²` come `x2`): controllale e
-  poi premi Risolvi;
+- le formule dei file (frazioni, radici, esponenti, integrali) vengono lette con i
+  modelli per la matematica (vedi [Formule nei file](#formule-nei-file)) e mostrate
+  scritte "bene" nell'elenco degli esercizi;
+- puoi caricare anche la **foto** di un foglio di esercizi: l'esercizio scelto compare nel
+  riquadro **senza essere risolto subito**, con l'anteprima di come è stato letto:
+  controlla che le formule siano giuste e poi premi Risolvi;
 - per alcuni limiti (es. forme `1^∞`) mostra solo il risultato, senza passaggi.
 
 ### Serie ed equazioni differenziali
@@ -205,6 +239,11 @@ In "Mettimi alla prova":
 ## Usare i Grafici
 
 Dalla barra laterale apri **Grafici** e scegli uno strumento con le schede in alto.
+Le funzioni si scrivono come nel Risolutore, in ogni modo (`x²·e⁻ˣ`, `√(1−x²)`, `\frac{\sin x}{x}`,
+`sen²x`...), anche con i pulsanti dei simboli sotto il campo; la radice cubica `∛x` si disegna
+anche per x negativi. Nei campi con un numero (punto della tangente, estremi) valgono anche
+`π/2`, `√2`, `½`, `0,5`. Una funzione trovata in un file (scheda **Solo le formule** del
+Risolutore) si apre nello studio di funzione con **Studiala nei Grafici**.
 
 | Strumento | Cosa fa |
 |---|---|
@@ -283,11 +322,41 @@ sulle pagine scansionate; quelle scritte al computer vengono lette direttamente.
   accanto al testo riconosciuto e puoi sistemare ogni blocco con **Correggi**: il
   risolutore e la ricerca usano subito il testo corretto.
 - Funziona bene con lo stampatello e con la scrittura a mano ordinata; il corsivo molto
-  legato viene letto peggio. **Le formule** (frazioni, esponenti, integrali) spesso
-  vengono lette male: per le citazioni contano soprattutto le parole ("Teorema di de
-  l'Hôpital", "Definizione di limite"), che di solito vengono lette bene.
+  legato viene letto peggio. Le formule vengono lette a parte, con i modelli per la
+  matematica (vedi sotto): quelle stampate quasi sempre bene, quelle scritte a mano
+  abbastanza spesso; quando la lettura è incerta l'app tiene il testo dell'OCR, da correggere.
 - Per foto migliori: foglio dritto e intero nell'inquadratura, buona luce, niente ombre,
   una pagina per foto.
+
+### Formule nei file
+
+Le formule matematiche sono "su due piani" (il numeratore sopra il denominatore,
+l'esponente in alto, la barra della radice): per questo il testo normale non basta a
+descriverle. Blueprint le legge e le scrive in **LaTeX**, che poi mostra come sulla carta
+(nei blocchi del Magazzino, nelle citazioni, nella ricerca) e che il risolutore capisce.
+
+- **Word**: le equazioni (anche nelle tabelle) vengono tradotte direttamente in LaTeX.
+- **PDF scritti al computer** (LaTeX, Word...): il testo dei PDF "appiattisce" le formule
+  (`x2` invece di x², il numeratore e il denominatore su due righe). Nelle pagine con
+  formule l'app le cerca nell'immagine della pagina e le legge con i modelli; il resto
+  del testo resta quello esatto del PDF. Qualche secondo per pagina.
+- **Foto e scansioni**: nelle pagine stampate le formule vengono trovate e lette con i
+  modelli; nella scrittura a mano l'app rilegge come formula i pezzi che "sanno di
+  formula" (con =, parentesi, numeri) e tiene la lettura solo se è sicura.
+- **`.tex` e `.md`**: le formule tra `$...$` ci sono già e vengono mostrate.
+
+I modelli sono quelli del progetto [Pix2Text](https://github.com/breezedeus/Pix2Text)
+(circa 160 MB, inclusi nel programma installato, funzionano senza internet):
+`pix2text-mfr-1.5` legge le formule (licenza MIT), `pix2text-mfd` le trova nella pagina
+(pubblicato con licenza MIT su Hugging Face; è stato addestrato con Ultralytics YOLOv8,
+che nei metadati del file indica la licenza AGPL-3.0). Durante lo sviluppo si scaricano con:
+
+```
+backend\.venv\Scripts\python.exe installer\scarica_modelli.py
+```
+
+Senza i modelli l'app funziona lo stesso: le formule delle foto e dei PDF vengono lette
+come prima, con il solo OCR del testo.
 
 ## Come è fatta
 
@@ -296,14 +365,15 @@ risolutore-analisi/
 ├── avvia.bat          ← avvia tutto
 ├── esempi/            ← file di prova
 ├── dati/              ← i TUOI dati: file caricati, database, indice (creata al primo avvio)
+├── modelli/           ← i modelli che leggono le formule (scarica_modelli.py)
 ├── backend/           ← la parte Python: calcoli e dati
 │   ├── app/
 │   │   ├── main.py      ← punto d'ingresso del server
 │   │   ├── config.py    ← cartelle ed elenchi (argomenti, fonti, tipi di blocco)
 │   │   ├── api/         ← gli "sportelli" a cui il frontend fa richieste
 │   │   ├── db/          ← tabelle del database SQLite
-│   │   ├── magazzino/   ← estrazione del testo, blocchi, indice di ricerca
-│   │   ├── risolutore/  ← lettura dell'esercizio, passaggi, verifica, citazioni
+│   │   ├── magazzino/   ← estrazione del testo e delle formule, blocchi, indice di ricerca
+│   │   ├── risolutore/  ← lettura dell'esercizio e delle formule, passaggi, verifica, citazioni
 │   │   └── grafici/     ← studio di funzione e preparazione delle funzioni da disegnare
 │   ├── tests/           ← test automatici
 │   └── requirements.txt
